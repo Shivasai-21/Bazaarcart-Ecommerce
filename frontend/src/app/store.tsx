@@ -6,8 +6,10 @@ const Context=createContext<Store|null>(null);
 export function StoreProvider({children}:{children:ReactNode}){
  const [cart,setCart]=useState<CartLine[]>(()=>readStorage("bc_cart_v1",[]));
  const [wishlist,setWishlist]=useState<string[]>(()=>readStorage("bc_wishlist_v1",[]));
- const [user,setUser]=useState<User|null>(()=>readStorage("bc_user_v1",null));
- useEffect(()=>writeStorage("bc_cart_v1",cart),[cart]); useEffect(()=>writeStorage("bc_wishlist_v1",wishlist),[wishlist]); useEffect(()=>writeStorage("bc_user_v1",user),[user]);
+ // Authenticated state is intentionally memory-only until refresh-token rotation is implemented.
+ const [user,setUser]=useState<User|null>(null);
+ useEffect(()=>writeStorage("bc_cart_v1",cart),[cart]);
+ useEffect(()=>writeStorage("bc_wishlist_v1",wishlist),[wishlist]);
  const value=useMemo<Store>(()=>({cart,wishlist,user,
  add:p=>setCart(old=>{const line=old.find(x=>x.product.id===p.id);return line?old.map(x=>x.product.id===p.id?{...x,quantity:x.quantity+1}:x):[...old,{product:p,quantity:1}]}),
  quantity:(id,n)=>setCart(old=>n<=0?old.filter(x=>x.product.id!==id):old.map(x=>x.product.id===id?{...x,quantity:n}:x)),
