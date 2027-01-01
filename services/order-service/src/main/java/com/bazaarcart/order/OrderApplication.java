@@ -1,9 +1,12 @@
 package com.bazaarcart.order;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,13 +19,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.crypto.codec.Hex;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.filter.OncePerRequestFilter;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -48,11 +50,13 @@ public class OrderApplication {
     @Bean Binding orderBinding(org.springframework.amqp.core.Queue orderQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(orderQueue).to(orderExchange).with("order.confirmed");
     }
-    @Bean @org.springframework.context.annotation.Primary
+    @Bean
+    @org.springframework.context.annotation.Primary
     RestClient inventoryClient(@Value("${inventory.url}") String url) {
         return RestClient.builder().baseUrl(url).build();
     }
-    @Bean RestClient productClient(@Value("${products.url}") String url) {
+    @Bean
+    RestClient productClient(@Value("${products.url}") String url) {
         return RestClient.builder().baseUrl(url).build();
     }
 }
@@ -145,6 +149,7 @@ record OrderLineRequest(@NotBlank @Size(max=80) String productId, @Min(1) @Max(2
 record PlaceOrderRequest(@NotEmpty @Size(max=30) List<@Valid OrderLineRequest> items,
                          @NotBlank @Size(min=12, max=500) String shippingAddress) {}
 record ProductDetails(String id, String name, BigDecimal price) {}
+record InventoryReservationRequest(String product_id, int quantity) {}
 record OrderSummary(Long id, String status, String paymentStatus, BigDecimal totalAmount,
                     Instant createdAt, List<OrderLineSummary> items) {}
 record OrderLineSummary(String productId, String productName, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {}
@@ -152,52 +157,115 @@ record OrderLineSummary(String productId, String productName, int quantity, BigD
 @RestController
 @RequestMapping("/api/v1/orders")
 class OrderController {
+    private static final Logger log = LoggerFactory.getLogger(OrderController.class);
+
     private final OrderRepository orders;
     private final RestClient inventory;
     private final RestClient products;
     private final RabbitTemplate rabbit;
+    private final ObjectMapper objectMapper;
 
     OrderController(OrderRepository orders,
                     @org.springframework.beans.factory.annotation.Qualifier("inventoryClient") RestClient inventory,
                     @org.springframework.beans.factory.annotation.Qualifier("productClient") RestClient products,
-                    RabbitTemplate rabbit) {
-        this.orders=orders; this.inventory=inventory; this.products=products; this.rabbit=rabbit;
+                    RabbitTemplate rabbit,
+                    ObjectMapper objectMapper) {
+        this.orders=orders; this.inventory=inventory; this.products=products;
+        this.rabbit=rabbit; this.objectMapper=objectMapper;
     }
 
     @PostMapping
-    @Transactional
     ResponseEntity<?> place(@Valid @RequestBody PlaceOrderRequest request,
                             org.springframework.security.core.Authentication authentication) {
         String customerId = authentication.getName();
-        List<Map<String,Object>> reservations = new ArrayList<>();
+        List<InventoryReservationRequest> reservations = new ArrayList<>();
+
         try {
-            PurchaseOrder order = new PurchaseOrder(customerId, request.shippingAddress().trim());
+            // Resolve and validate all products before reserving any stock.
+            List<ProductDetails> productDetails = new ArrayList<>();
             for (OrderLineRequest line : request.items()) {
-                ProductDetails product = products.get().uri("/api/v1/products/{id}", line.productId())
-                    .retrieve().body(ProductDetails.class);
-                if (product == null || product.price() == null || product.price().signum() < 0)
-                    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","Product details unavailable"));
-                Map<?,?> reservation = inventory.post().uri("/api/v1/inventory/reservations")
+                ProductDetails product = products.get()
+                    .uri("/api/v1/products/{id}", line.productId())
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(ProductDetails.class);
+
+                if (product == null || product.id() == null || product.name() == null
+                        || product.price() == null || product.price().signum() < 0) {
+                    throw new IllegalStateException("Product service returned incomplete product details");
+                }
+                productDetails.add(product);
+            }
+
+            // Serialize to UTF-8 JSON bytes explicitly. This avoids relying on Map
+            // message conversion for the inventory service request body.
+            for (OrderLineRequest line : request.items()) {
+                InventoryReservationRequest reservation =
+                    new InventoryReservationRequest(line.productId(), line.quantity());
+                byte[] requestBody = objectMapper.writeValueAsBytes(reservation);
+
+                inventory.post()
+                    .uri("/api/v1/inventory/reservations")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("product_id", line.productId(), "quantity", line.quantity()))
-                    .retrieve().body(Map.class);
-                reservations.add(Map.of("product_id", line.productId(), "quantity", line.quantity()));
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .toBodilessEntity();
+
+                // Track only reservations that the inventory service confirmed.
+                reservations.add(reservation);
+                log.info("Inventory reserved: productId={}, quantity={}", line.productId(), line.quantity());
+            }
+
+            PurchaseOrder order = new PurchaseOrder(customerId, request.shippingAddress().trim());
+            for (int i = 0; i < request.items().size(); i++) {
+                OrderLineRequest line = request.items().get(i);
+                ProductDetails product = productDetails.get(i);
                 order.addItem(new OrderItem(product.id(), product.name(), line.quantity(), product.price()));
             }
+
             PurchaseOrder saved = orders.save(order);
             return ResponseEntity.status(HttpStatus.CREATED).body(toSummary(saved));
+
+        } catch (RestClientResponseException ex) {
+            log.error("Downstream HTTP failure during checkout: status={}, responseBody={}",
+                ex.getStatusCode(), ex.getResponseBodyAsString());
+            releaseReservations(reservations);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", "A downstream service rejected the checkout request",
+                    "downstreamStatus", ex.getStatusCode().value()));
         } catch (Exception ex) {
-            for (Map<String,Object> reservation : reservations) {
-                try { inventory.post().uri("/api/v1/inventory/reservations/release")
-                    .contentType(MediaType.APPLICATION_JSON).body(reservation).retrieve().toBodilessEntity(); }
-                catch (Exception ignored) { }
+            log.error("Checkout failed for customerId={}", customerId, ex);
+            releaseReservations(reservations);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", "Checkout could not be completed. Confirm service health and retry."));
+        }
+    }
+
+    private void releaseReservations(List<InventoryReservationRequest> reservations) {
+        List<InventoryReservationRequest> reverse = new ArrayList<>(reservations);
+        Collections.reverse(reverse);
+        for (InventoryReservationRequest reservation : reverse) {
+            try {
+                byte[] body = objectMapper.writeValueAsBytes(reservation);
+                inventory.post()
+                    .uri("/api/v1/inventory/reservations/release")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+                log.info("Inventory reservation released: productId={}, quantity={}",
+                    reservation.product_id(), reservation.quantity());
+            } catch (Exception releaseError) {
+                log.error("COMPENSATION REQUIRED: failed to release inventory for productId={}, quantity={}",
+                    reservation.product_id(), reservation.quantity(), releaseError);
             }
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error","Unable to reserve items or create order"));
         }
     }
 
     @PostMapping("/{id}/payment")
-    @Transactional
+    @org.springframework.transaction.annotation.Transactional
     ResponseEntity<?> pay(@PathVariable Long id, org.springframework.security.core.Authentication authentication) {
         PurchaseOrder order = orders.findByIdAndCustomerId(id, authentication.getName()).orElse(null);
         if (order == null) return ResponseEntity.notFound().build();
