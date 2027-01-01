@@ -71,7 +71,7 @@ services:
 
   inventory-service:
     build:
-      context: ./inventory-service
+      context: ./services/inventory-service
       dockerfile: Dockerfile
     restart: unless-stopped
     container_name: bazaarcart_inventory_service
@@ -94,7 +94,7 @@ services:
   
   order-service:
     build:
-      context: ./order-service
+      context: ./services/order-service
       dockerfile: Dockerfile
     restart: unless-stopped
     container_name: bazaarcart_order_service
@@ -126,7 +126,7 @@ services:
 
   notification-service:
     build:
-      context: ./notification-service
+      context: ./services/notification-service
       dockerfile: Dockerfile
     restart: unless-stopped
     container_name: bazaarcart_notification_service
@@ -149,7 +149,7 @@ services:
       - bazaarcart_network
   user-service:
     build:
-      context: ./user-service
+      context: ./services/user-service
       dockerfile: Dockerfile
     restart: unless-stopped
     container_name: bazaarcart_user_service
