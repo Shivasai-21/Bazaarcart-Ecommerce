@@ -93,7 +93,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 8083
-      DATABASE_URL: postgresql://bazaar_inventory:${INVENTORY_DB_PASSWORD:?INVENTORY_DB_PASSWORD is required}@postgres:5432/inventory_db
+      DATABASE_URL: postgresql+psycopg://bazaar_inventory:${INVENTORY_DB_PASSWORD:?INVENTORY_DB_PASSWORD is required}@postgres:5432/inventory_db
     depends_on:
       postgres:
         condition: service_healthy
