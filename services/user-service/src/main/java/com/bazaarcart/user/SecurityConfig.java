@@ -36,6 +36,12 @@ class SecurityConfig {
     }
 
     @Bean
+    JwtAuthenticationFilter jwtAuthenticationFilter(
+            @Value("${JWT_SECRET}") String jwtSecret) {
+        return new JwtAuthenticationFilter(jwtSecret);
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationFilter jwtFilter) throws Exception {
@@ -58,7 +64,7 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final String jwtSecret;
 
-    JwtAuthenticationFilter(@Value("${JWT_SECRET}") String jwtSecret) {
+    JwtAuthenticationFilter(String jwtSecret) {
         this.jwtSecret = jwtSecret;
     }
 
@@ -102,10 +108,5 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
-    }
-    @Bean
-    JwtAuthenticationFilter jwtAuthenticationFilter(
-          @Value("${JWT_SECRET}") String jwtSecret) {
-      return new JwtAuthenticationFilter(jwtSecret);
     }
 }
