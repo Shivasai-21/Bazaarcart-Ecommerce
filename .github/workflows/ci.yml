@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [develop, "rebuild/**"]
+    branches: [develop, "rebuild/**", "fix/**"]
   pull_request:
     branches: [develop]
 
@@ -88,3 +88,20 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config --quiet
+
+  compose-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the complete application
+        run: |
+          cp .env.example .env
+          docker compose up --build -d
+      - name: Verify the customer shopping journey through Nginx
+        run: python3 scripts/compose-e2e-smoke.py
+      - name: Collect service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the application
+        if: always()
+        run: docker compose down -v
