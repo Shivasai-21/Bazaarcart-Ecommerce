@@ -107,6 +107,10 @@ class PurchaseOrder {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
     @Column(nullable = false, length = 80) String customerId;
     @Column(nullable = false, length = 500) String shippingAddress;
+    // Compatibility with the pre-microservice orders table. The current order_items
+    // relation is authoritative; these legacy columns mirror the first line only.
+    @Column(name = "product_id", nullable = false, length = 80) String legacyProductId;
+    @Column(name = "quantity", nullable = false) int legacyQuantity;
     @Column(nullable = false, length = 30) String status;
     @Column(nullable = false, length = 30) String paymentStatus;
     @Column(nullable = false, precision = 12, scale = 2) BigDecimal totalAmount;
@@ -119,7 +123,16 @@ class PurchaseOrder {
         this.status = "PENDING_PAYMENT"; this.paymentStatus = "PENDING";
         this.totalAmount = BigDecimal.ZERO; this.createdAt = Instant.now();
     }
-    void addItem(OrderItem item) { item.order = this; items.add(item); totalAmount = totalAmount.add(item.lineTotal); }
+    void addItem(OrderItem item) {
+        item.order = this;
+        if (items.isEmpty()) {
+            // Keep legacy non-null columns populated for existing databases.
+            legacyProductId = item.productId;
+            legacyQuantity = item.quantity;
+        }
+        items.add(item);
+        totalAmount = totalAmount.add(item.lineTotal);
+    }
 }
 
 @Entity
