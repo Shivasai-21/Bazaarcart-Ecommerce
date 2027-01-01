@@ -2,6 +2,7 @@ import type {ProductResponse,User} from "../types";
 const env = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
 const base = (env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 let accessToken: string | null = (() => { try { return sessionStorage.getItem("bc_access_token"); } catch { return null; } })();
+export function hasAccessToken() { return Boolean(accessToken); }
 export function setAccessToken(token: string | null) {
  accessToken = token;
  try { if (token) sessionStorage.setItem("bc_access_token", token); else sessionStorage.removeItem("bc_access_token"); } catch { /* storage may be disabled */ }
