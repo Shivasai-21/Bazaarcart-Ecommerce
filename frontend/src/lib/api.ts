@@ -1,5 +1,6 @@
 import type {ProductResponse,User} from "../types";
-const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const env = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
+const base = (env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const response=await fetch(`${base}${path}`,{...init,headers:{"Content-Type":"application/json",...init?.headers}});
  if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ""}`);}
