@@ -67,7 +67,7 @@ def reserve(payload: dict):
         ).mappings().first()
         if not row:
             raise HTTPException(status_code=409, detail="Insufficient stock or product not found")
-        return {"reservation_status": "RESERVED", **dict(row), "quantity": request.quantity}
+        return {"reservation_status": "RESERVED", **dict(row), "quantity": quantity}
 
 
 @app.post("/api/v1/inventory/reservations/release")
@@ -79,8 +79,8 @@ def release(payload: dict):
               reserved_quantity=reserved_quantity-:qty
               WHERE product_id=:id AND reserved_quantity >= :qty
               RETURNING product_id,available_quantity,reserved_quantity"""),
-            {"id": request.product_id, "qty": request.quantity},
+            {"id": product_id, "qty": quantity},
         ).mappings().first()
         if not row:
             raise HTTPException(status_code=409, detail="Reservation not found or already released")
-        return {"reservation_status": "RELEASED", **dict(row), "quantity": request.quantity}
+        return {"reservation_status": "RELEASED", **dict(row), "quantity": quantity}
