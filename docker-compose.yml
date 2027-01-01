@@ -1,18 +1,20 @@
-
 services:
-
-  # ==========================================
-  # POSTGRESQL DATABASE
-  # ==========================================
+  # PostgreSQL
   postgres:
     image: postgres:16-alpine
-    restart: unless-stopped
     container_name: bazaarcart_postgres
-
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: postgres_db
+
+      # Required by database/init/01-databases.sh
+      BAZAAR_USER_PASSWORD: ${BAZAAR_USER_PASSWORD:?BAZAAR_USER_PASSWORD is required}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?PRODUCT_DB_PASSWORD is required}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?INVENTORY_DB_PASSWORD is required}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?ORDER_DB_PASSWORD is required}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -28,24 +30,18 @@ services:
       retries: 5
       start_period: 10s
 
-  # ==========================================
-  # RABBITMQ MESSAGE BROKER
-  # ==========================================
+  # RabbitMQ
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    restart: unless-stopped
     container_name: bazaarcart_rabbitmq
-
+    restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: bazaarcart
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
-
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-
     networks:
       - bazaarcart_network
-
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 15s
@@ -53,109 +49,73 @@ services:
       retries: 5
       start_period: 20s
 
-  # ==========================================
-  # USER SERVICE - JAVA SPRING BOOT
-  # ==========================================
+  # User Service - Java Spring Boot
   user-service:
     build:
       context: ./services/user-service
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_user_service
-
+    restart: unless-stopped
     environment:
       SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/users_db
       SPRING_DATASOURCE_USERNAME: bazaar_user
       SPRING_DATASOURCE_PASSWORD: ${BAZAAR_USER_PASSWORD:?BAZAAR_USER_PASSWORD is required}
-
     depends_on:
       postgres:
         condition: service_healthy
-
     networks:
       - bazaarcart_network
 
-  # ==========================================
-  # PRODUCT SERVICE - NODE.JS
-  # ==========================================
+  # Product Service - Node.js
   product-service:
     build:
       context: ./services/product-service
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_product_service
-
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 8082
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: products_db
-      DB_USER: product_user
-      DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?PRODUCT_DB_PASSWORD is required}
-
+      DATABASE_URL: postgresql://bazaar_product:${PRODUCT_DB_PASSWORD:?PRODUCT_DB_PASSWORD is required}@postgres:5432/products_db
     depends_on:
       postgres:
         condition: service_healthy
-
     networks:
       - bazaarcart_network
 
-  # ==========================================
-  # INVENTORY SERVICE - PYTHON FASTAPI
-  # ==========================================
+  # Inventory Service - Python FastAPI
   inventory-service:
     build:
       context: ./services/inventory-service
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_inventory_service
-
+    restart: unless-stopped
     environment:
-      APP_ENV: production
       PORT: 8083
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: inventory_db
-      DB_USER: inventory_user
-      DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?INVENTORY_DB_PASSWORD is required}
-
+      DATABASE_URL: postgresql://bazaar_inventory:${INVENTORY_DB_PASSWORD:?INVENTORY_DB_PASSWORD is required}@postgres:5432/inventory_db
     depends_on:
       postgres:
         condition: service_healthy
-
     networks:
       - bazaarcart_network
 
-  # ==========================================
-  # ORDER SERVICE - JAVA SPRING BOOT
-  # ==========================================
+  # Order Service - Java Spring Boot
   order-service:
     build:
       context: ./services/order-service
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_order_service
-
+    restart: unless-stopped
     environment:
       SERVER_PORT: 8084
-
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orders_db
-      SPRING_DATASOURCE_USERNAME: order_user
+      SPRING_DATASOURCE_USERNAME: bazaar_order
       SPRING_DATASOURCE_PASSWORD: ${ORDER_DB_PASSWORD:?ORDER_DB_PASSWORD is required}
-
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: bazaarcart
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
       INVENTORY_URL: http://inventory-service:8083
-
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: bazaarcart
-      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
-
     depends_on:
       postgres:
         condition: service_healthy
@@ -163,50 +123,35 @@ services:
         condition: service_healthy
       inventory-service:
         condition: service_started
-
     networks:
       - bazaarcart_network
 
-  # ==========================================
-  # NOTIFICATION SERVICE - NODE.JS
-  # ==========================================
+  # Notification Service - Node.js
   notification-service:
     build:
       context: ./services/notification-service
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_notification_service
-
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 8085
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: bazaarcart
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
-
+      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
-
     networks:
       - bazaarcart_network
 
-  # ==========================================
-  # FRONTEND - REACT + NGINX
-  # ==========================================
+  # React Frontend served by Nginx
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-
-    restart: unless-stopped
     container_name: bazaarcart_frontend
-
+    restart: unless-stopped
     ports:
       - "80:8080"
-
     depends_on:
       product-service:
         condition: service_started
@@ -214,20 +159,13 @@ services:
         condition: service_started
       order-service:
         condition: service_started
-
     networks:
       - bazaarcart_network
 
-# ==========================================
-# NETWORKS
-# ==========================================
 networks:
   bazaarcart_network:
     driver: bridge
 
-# ==========================================
-# PERSISTENT VOLUMES
-# ==========================================
 volumes:
   postgres_data:
   rabbitmq_data:
