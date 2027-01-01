@@ -4,6 +4,7 @@ const base=(env.VITE_API_BASE_URL??"").replace(/\/$/,"");
 const TOKEN_KEY="bc_access_token_demo";
 let accessToken:string|null=typeof window!=="undefined"?sessionStorage.getItem(TOKEN_KEY):null;
 export function setAccessToken(token:string|null){accessToken=token;if(typeof window!=="undefined"){if(token)sessionStorage.setItem(TOKEN_KEY,token);else sessionStorage.removeItem(TOKEN_KEY);}}
+export function hasAccessToken(){return Boolean(accessToken);}
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const headers=new Headers(init?.headers);if(!headers.has("Content-Type")&&init?.body)headers.set("Content-Type","application/json");if(accessToken)headers.set("Authorization","Bearer "+accessToken);
  const response=await fetch(base+path,{...init,headers});
