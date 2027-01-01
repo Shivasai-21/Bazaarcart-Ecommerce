@@ -36,6 +36,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
@@ -49,11 +53,6 @@ public class OrderApplication {
     @Bean org.springframework.amqp.core.Queue orderQueue() { return QueueBuilder.durable("order.confirmed").build(); }
     @Bean Binding orderBinding(org.springframework.amqp.core.Queue orderQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(orderQueue).to(orderExchange).with("order.confirmed");
-    }
-    @Bean
-    @org.springframework.context.annotation.Primary
-    RestClient inventoryClient(@Value("${inventory.url}") String url) {
-        return RestClient.builder().baseUrl(url).build();
     }
     @Bean
     RestClient productClient(@Value("${products.url}") String url) {
@@ -160,17 +159,18 @@ class OrderController {
     private static final Logger log = LoggerFactory.getLogger(OrderController.class);
 
     private final OrderRepository orders;
-    private final RestClient inventory;
+    private final HttpClient inventoryHttp = HttpClient.newHttpClient();
+    private final String inventoryUrl;
     private final RestClient products;
     private final RabbitTemplate rabbit;
     private final ObjectMapper objectMapper;
 
     OrderController(OrderRepository orders,
-                    @org.springframework.beans.factory.annotation.Qualifier("inventoryClient") RestClient inventory,
+                    @Value("${INVENTORY_URL}") String inventoryUrl,
                     @org.springframework.beans.factory.annotation.Qualifier("productClient") RestClient products,
                     RabbitTemplate rabbit,
                     ObjectMapper objectMapper) {
-        this.orders=orders; this.inventory=inventory; this.products=products;
+        this.orders=orders; this.inventoryUrl=inventoryUrl; this.products=products;
         this.rabbit=rabbit; this.objectMapper=objectMapper;
     }
 
@@ -202,15 +202,7 @@ class OrderController {
             for (OrderLineRequest line : request.items()) {
                 InventoryReservationRequest reservation =
                     new InventoryReservationRequest(line.productId(), line.quantity());
-                String requestBody = objectMapper.writeValueAsString(reservation);
-
-                inventory.post()
-                    .uri("/api/v1/inventory/reservations")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .toBodilessEntity();
+                postInventoryReservation("/api/v1/inventory/reservations", reservation);
 
                 // Track only reservations that the inventory service confirmed.
                 reservations.add(reservation);
@@ -242,19 +234,28 @@ class OrderController {
         }
     }
 
+    private void postInventoryReservation(String path, InventoryReservationRequest reservation) throws IOException, InterruptedException {
+        String json = objectMapper.writeValueAsString(reservation);
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+            .uri(URI.create(inventoryUrl + path))
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+            .build();
+
+        HttpResponse<String> response = inventoryHttp.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("Inventory service returned HTTP " + response.statusCode()
+                + ": " + response.body());
+        }
+    }
+
     private void releaseReservations(List<InventoryReservationRequest> reservations) {
         List<InventoryReservationRequest> reverse = new ArrayList<>(reservations);
         Collections.reverse(reverse);
         for (InventoryReservationRequest reservation : reverse) {
             try {
-                String body = objectMapper.writeValueAsString(reservation);
-                inventory.post()
-                    .uri("/api/v1/inventory/reservations/release")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .toBodilessEntity();
+                postInventoryReservation("/api/v1/inventory/reservations/release", reservation);
                 log.info("Inventory reservation released: productId={}, quantity={}",
                     reservation.product_id(), reservation.quantity());
             } catch (Exception releaseError) {
