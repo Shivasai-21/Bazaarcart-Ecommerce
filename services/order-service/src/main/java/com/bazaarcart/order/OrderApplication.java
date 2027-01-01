@@ -202,7 +202,7 @@ class OrderController {
             for (OrderLineRequest line : request.items()) {
                 InventoryReservationRequest reservation =
                     new InventoryReservationRequest(line.productId(), line.quantity());
-                byte[] requestBody = objectMapper.writeValueAsBytes(reservation);
+                String requestBody = objectMapper.writeValueAsString(reservation);
 
                 inventory.post()
                     .uri("/api/v1/inventory/reservations")
@@ -247,7 +247,7 @@ class OrderController {
         Collections.reverse(reverse);
         for (InventoryReservationRequest reservation : reverse) {
             try {
-                byte[] body = objectMapper.writeValueAsBytes(reservation);
+                String body = objectMapper.writeValueAsString(reservation);
                 inventory.post()
                     .uri("/api/v1/inventory/reservations/release")
                     .contentType(MediaType.APPLICATION_JSON)
