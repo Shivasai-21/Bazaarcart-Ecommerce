@@ -1,20 +1,20 @@
 import os
 from fastapi import FastAPI, HTTPException
-from pydantic import AliasChoices, BaseModel, Field
 from sqlalchemy import create_engine, text
 
 app = FastAPI(title="BazaarCart Inventory Service", version="1.2.0")
 engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
 
 
-class Reservation(BaseModel):
-    # Accept both the Python API's snake_case and Java/TypeScript camelCase.
-    product_id: str = Field(
-        min_length=1,
-        max_length=80,
-        validation_alias=AliasChoices("product_id", "productId"),
-    )
-    quantity: int = Field(gt=0, le=20)
+def parse_reservation(payload: dict):
+    """Normalize reservation payloads from Java and other clients."""
+    product_id = payload.get("product_id") or payload.get("productId")
+    quantity = payload.get("quantity")
+    if not isinstance(product_id, str) or not product_id.strip() or len(product_id) > 80:
+        raise HTTPException(status_code=422, detail="product_id must be a non-empty string (max 80 characters)")
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1 or quantity > 20:
+        raise HTTPException(status_code=422, detail="quantity must be an integer between 1 and 20")
+    return product_id.strip(), quantity
 
 
 @app.on_event("startup")
@@ -55,14 +55,15 @@ def get_stock(product_id: str):
 
 
 @app.post("/api/v1/inventory/reservations")
-def reserve(request: Reservation):
+def reserve(payload: dict):
+    product_id, quantity = parse_reservation(payload)
     with engine.begin() as conn:
         row = conn.execute(
             text("""UPDATE inventory SET available_quantity=available_quantity-:qty,
               reserved_quantity=reserved_quantity+:qty
               WHERE product_id=:id AND available_quantity >= :qty
               RETURNING product_id,available_quantity,reserved_quantity"""),
-            {"id": request.product_id, "qty": request.quantity},
+            {"id": product_id, "qty": quantity},
         ).mappings().first()
         if not row:
             raise HTTPException(status_code=409, detail="Insufficient stock or product not found")
@@ -70,7 +71,8 @@ def reserve(request: Reservation):
 
 
 @app.post("/api/v1/inventory/reservations/release")
-def release(request: Reservation):
+def release(payload: dict):
+    product_id, quantity = parse_reservation(payload)
     with engine.begin() as conn:
         row = conn.execute(
             text("""UPDATE inventory SET available_quantity=available_quantity+:qty,
