@@ -25,3 +25,24 @@
 .order-card footer strong{font-size:14px}
 .status-good{color:var(--green)}.status-pending{color:#9a6a28}.success{color:var(--green);background:#eaf1eb;border:1px solid #d4e1d5;padding:12px;font-size:12px}
 @media(max-width:700px){.checkout-page .checkout{grid-template-columns:1fr}.address-grid{grid-template-columns:1fr}.address-grid .wide{grid-column:auto}.order-card{padding:0 12px}.order-card header{grid-template-columns:1fr 1fr}.order-line{font-size:11px}}
+
+/* Persistent customer account navigation */
+.account-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:28px;align-items:start}
+.account-sidebar{background:#fff;border:1px solid var(--line);padding:22px;position:sticky;top:18px}
+.account-sidebar-heading{padding-bottom:17px;border-bottom:1px solid var(--line)}
+.account-sidebar-heading h2{font:500 23px 'Playfair Display',serif;margin:8px 0 0}
+.account-sidebar nav{display:grid;gap:5px;padding-top:13px}
+.account-sidebar nav a{display:flex;align-items:center;gap:11px;padding:12px 10px;color:#62675f;font-size:12px;border-radius:2px}
+.account-sidebar nav a.active{background:#edf2ed;color:var(--green);font-weight:700}
+.account-content{min-width:0}
+.account-content h1{margin:8px 0}
+.account-email{font-size:12px;color:var(--muted);margin:0 0 24px}
+.account-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:22px 0}
+.account-shortcuts>a{background:white;border:1px solid var(--line);padding:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.account-shortcuts span{display:grid;gap:6px}.account-shortcuts b{font-size:13px}.account-shortcuts small{font-size:10px;color:var(--muted)}
+.account-shortcuts strong{font-size:10px;color:var(--green);white-space:nowrap}
+.account-profile{background:#fff;border:1px solid var(--line);padding:20px;margin:18px 0}
+.account-profile h2{font:500 22px 'Playfair Display',serif;margin:0 0 15px}
+.account-profile p{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0;margin:0;font-size:12px}
+.account-profile p span{color:var(--muted)}.account-signout{margin-top:5px}
+@media(max-width:700px){.account-layout{grid-template-columns:1fr;gap:17px}.account-sidebar{position:static;padding:15px}.account-sidebar nav{display:flex;overflow:auto;gap:4px}.account-sidebar nav a{white-space:nowrap;padding:10px}.account-shortcuts{grid-template-columns:1fr}.account-content h1{font-size:32px}}
