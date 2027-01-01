@@ -46,7 +46,7 @@ services:
 
   product-service:
     build:
-      context: ./product-service
+      context: ./services/product-service
       dockerfile: Dockerfile
     restart: unless-stopped
     container_name: bazaarcart_product_service
