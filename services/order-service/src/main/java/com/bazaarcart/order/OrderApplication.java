@@ -7,6 +7,7 @@ import jakarta.validation.constraints.*;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -158,8 +159,8 @@ class OrderController {
     private final RabbitTemplate rabbit;
 
     OrderController(OrderRepository orders,
-                    @org.springframework.beans.factory.annotation.Qualifier("inventoryClient") RestClient inventory,
-                    @org.springframework.beans.factory.annotation.Qualifier("productClient") RestClient products,
+                    @Qualifier("inventoryClient") RestClient inventory,
+                    @Qualifier("productClient") RestClient products,
                     RabbitTemplate rabbit) {
         this.orders=orders; this.inventory=inventory; this.products=products; this.rabbit=rabbit;
     }
@@ -175,8 +176,11 @@ class OrderController {
             for (OrderLineRequest line : request.items()) {
                 ProductDetails product = products.get().uri("/api/v1/products/{id}", line.productId())
                     .retrieve().body(ProductDetails.class);
-                if (product == null || product.price() == null || product.price().signum() < 0)
-                    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","Product details unavailable"));
+                if (product == null || product.price() == null || product.price().signum() < 0) {
+                    releaseReservations(reservations);
+                    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "Product details unavailable"));
+                }
                 Map<?,?> reservation = inventory.post().uri("/api/v1/inventory/reservations")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("product_id", line.productId(), "quantity", line.quantity()))
@@ -187,12 +191,20 @@ class OrderController {
             PurchaseOrder saved = orders.save(order);
             return ResponseEntity.status(HttpStatus.CREATED).body(toSummary(saved));
         } catch (Exception ex) {
-            for (Map<String,Object> reservation : reservations) {
-                try { inventory.post().uri("/api/v1/inventory/reservations/release")
-                    .contentType(MediaType.APPLICATION_JSON).body(reservation).retrieve().toBodilessEntity(); }
-                catch (Exception ignored) { }
-            }
+            releaseReservations(reservations);
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error","Unable to reserve items or create order"));
+        }
+    }
+
+    private void releaseReservations(List<Map<String,Object>> reservations) {
+        for (Map<String,Object> reservation : reservations) {
+            try {
+                inventory.post().uri("/api/v1/inventory/reservations/release")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(reservation).retrieve().toBodilessEntity();
+            } catch (Exception compensationFailure) {
+                // Preserve the original checkout failure; reconciliation should detect this reservation.
+            }
         }
     }
 
