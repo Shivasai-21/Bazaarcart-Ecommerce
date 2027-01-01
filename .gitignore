@@ -1,0 +1,15 @@
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Build/runtime files
+node_modules/
+dist/
+target/
+.venv/
+__pycache__/
+*.log
+.idea/
+.vscode/
+.DS_Store
