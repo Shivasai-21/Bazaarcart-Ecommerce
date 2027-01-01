@@ -159,7 +159,9 @@ class OrderController {
     private static final Logger log = LoggerFactory.getLogger(OrderController.class);
 
     private final OrderRepository orders;
-    private final HttpClient inventoryHttp = HttpClient.newBuilder()\n        .version(HttpClient.Version.HTTP_1_1)\n        .build();
+    private final HttpClient inventoryHttp = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
+        .build();
     private final String inventoryUrl;
     private final RestClient products;
     private final RabbitTemplate rabbit;
