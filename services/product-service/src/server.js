@@ -70,6 +70,16 @@ async function initialize() {
     ["P148","Resistance Bands Set","Fitness","Multi-level resistance bands for home workouts and mobility",69900,"https://images.unsplash.com/photo-1598289431512-b97b0917affc?w=800"],
     ["P149","Kids School Backpack","Kids","Lightweight school backpack with roomy everyday compartments",119900,"https://images.unsplash.com/photo-1503919005314-30d93d07d823?w=800"],
     ["P150","Wooden Puzzle Set","Kids","Colorful wooden puzzle set for playful problem-solving",59900,"https://images.unsplash.com/photo-1599623560574-39d485900c95?w=800"],
+    ["P151","Women's Cotton Tunic","Fashion","Easy-fit cotton tunic for relaxed everyday dressing",109900,"https://images.unsplash.com/photo-1585487000160-6ebe?auto=format&w=800"],
+    ["P152","Men's Everyday Sneakers","Footwear","Casual lace-up sneakers for daily errands and commuting",169900,"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800"],
+    ["P153","Compact Power Bank","Electronics","Portable charging companion for compatible mobile devices",139900,"https://images.unsplash.com/photo-1609592424834-8c7f3f8a?auto=format&w=800"],
+    ["P154","Glass Food Storage Set","Home","Reusable food storage containers for kitchen organization",99900,"https://images.unsplash.com/photo-1603199506016-b9a594b593c0?w=800"],
+    ["P155","Rose Water Face Mist","Beauty","Refreshing face mist for a simple skincare routine",29900,"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800"],
+    ["P156","Peanut Butter","Grocery","Creamy peanut spread for toast, snacks and breakfast",25900,"https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?w=800"],
+    ["P157","Foam Roller","Fitness","Recovery roller for stretching and post-workout routines",79900,"https://images.unsplash.com/photo-1599058917212-d750089bc07?auto=format&w=800"],
+    ["P158","Kids Water Bottle","Kids","Reusable lightweight bottle for school and outings",39900,"https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800"],
+    ["P159","Travel Neck Pillow","Accessories","Soft travel pillow for added comfort on longer journeys",69900,"https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=800"],
+    ["P160","Ceramic Dinner Plate Set","Home","Simple ceramic dinnerware set for everyday dining",149900,"https://images.unsplash.com/photo-1603199506016-b9a594b593c0?w=800"],
   ];
   for (const p of seed) {
     await pool.query(
