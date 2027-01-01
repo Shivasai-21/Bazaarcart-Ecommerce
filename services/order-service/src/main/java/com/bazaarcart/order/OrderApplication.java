@@ -44,8 +44,8 @@ public class OrderApplication {
     public static void main(String[] args) { SpringApplication.run(OrderApplication.class, args); }
 
     @Bean DirectExchange orderExchange() { return new DirectExchange("bazaarcart.orders", true, false); }
-    @Bean Queue orderQueue() { return QueueBuilder.durable("order.confirmed").build(); }
-    @Bean Binding orderBinding(Queue orderQueue, DirectExchange orderExchange) {
+    @Bean org.springframework.amqp.core.Queue orderQueue() { return QueueBuilder.durable("order.confirmed").build(); }
+    @Bean Binding orderBinding(org.springframework.amqp.core.Queue orderQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(orderQueue).to(orderExchange).with("order.confirmed");
     }
     @Bean RestClient inventoryClient(@Value("${inventory.url}") String url) {
