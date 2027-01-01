@@ -1,57 +1,55 @@
 package com.bazaarcart.user;
 
+import jakarta.persistence.*;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.jpa.repository.JpaRepository;
-import jakarta.persistence.*;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import java.util.*;
+
+import java.util.Optional;
 
 @SpringBootApplication
 public class UserApplication {
-  public static void main(String[] args) { SpringApplication.run(UserApplication.class, args); }
+    public static void main(String[] args) {
+        SpringApplication.run(UserApplication.class, args);
+    }
 }
 
 @Entity
-@Table(name="customers")
+@Table(name = "customers")
 class Customer {
-  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;
-  @Column(nullable=false, unique=true) public String email;
-  @Column(nullable=false) public String fullName;
-  protected Customer() {}
-  Customer(String email, String fullName) { this.email=email; this.fullName=fullName; }
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 254)
+    private String email;
+
+    @Column(nullable = false, length = 120)
+    private String fullName;
+
+    // Nullable only for legacy records created before authentication was introduced.
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 20)
+    private String role = "CUSTOMER";
+
+    protected Customer() {}
+
+    Customer(String email, String fullName, String passwordHash) {
+        this.email = email;
+        this.fullName = fullName;
+        this.passwordHash = passwordHash;
+        this.role = "CUSTOMER";
+    }
+
+    Long getId() { return id; }
+    String getEmail() { return email; }
+    String getFullName() { return fullName; }
+    String getPasswordHash() { return passwordHash; }
+    String getRole() { return role; }
 }
-interface CustomerRepository extends JpaRepository<Customer,Long> {
-  Optional<Customer> findByEmail(String email);
-}
-record CreateCustomer(@Email @NotBlank String email, @NotBlank String fullName) {}
-@RestController
-@RequestMapping("/api/v1/users")
-@CrossOrigin(origins="*")
-class CustomerController {
-  private final CustomerRepository repository;
-  CustomerController(CustomerRepository repository) { this.repository=repository; }
 
-  @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  Map<String,Object> create(@Valid @RequestBody CreateCustomer request) {
-    if (repository.findByEmail(request.email()).isPresent())
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
-    Customer customer=repository.save(new Customer(request.email(), request.fullName()));
-    return Map.of("id",customer.id,"email",customer.email,"fullName",customer.fullName);
-  }
-
-  @GetMapping("/{id}")
-  Map<String,Object> get(@PathVariable Long id) {
-    Customer c=repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    return Map.of("id",c.id,"email",c.email,"fullName",c.fullName);
-  }
-
-  @GetMapping("/health")
-  Map<String,String> health() { return Map.of("status","UP","service","user-service"); }
+interface CustomerRepository extends JpaRepository<Customer, Long> {
+    Optional<Customer> findByEmail(String email);
 }
