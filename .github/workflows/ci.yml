@@ -20,9 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      - run: npm install
       - run: npm run typecheck
       - run: npm run build
 
@@ -51,9 +49,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: services/product-service/package-lock.json
-      - run: npm ci
+      - run: npm install
       - run: node --check src/server.js
 
   notification-service:
@@ -66,9 +62,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: services/notification-service/package-lock.json
-      - run: npm ci
+      - run: npm install
       - run: node --check src/worker.js
 
   inventory-service:
