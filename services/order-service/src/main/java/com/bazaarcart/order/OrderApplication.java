@@ -156,7 +156,10 @@ class OrderController {
     private final RestClient products;
     private final RabbitTemplate rabbit;
 
-    OrderController(OrderRepository orders, RestClient inventory, RestClient products, RabbitTemplate rabbit) {
+    OrderController(OrderRepository orders,
+                    @org.springframework.beans.factory.annotation.Qualifier("inventoryClient") RestClient inventory,
+                    @org.springframework.beans.factory.annotation.Qualifier("productClient") RestClient products,
+                    RabbitTemplate rabbit) {
         this.orders=orders; this.inventory=inventory; this.products=products; this.rabbit=rabbit;
     }
 
