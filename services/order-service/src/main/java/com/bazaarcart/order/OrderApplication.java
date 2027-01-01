@@ -48,7 +48,8 @@ public class OrderApplication {
     @Bean Binding orderBinding(org.springframework.amqp.core.Queue orderQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(orderQueue).to(orderExchange).with("order.confirmed");
     }
-    @Bean RestClient inventoryClient(@Value("${inventory.url}") String url) {
+    @Bean @org.springframework.context.annotation.Primary
+    RestClient inventoryClient(@Value("${inventory.url}") String url) {
         return RestClient.builder().baseUrl(url).build();
     }
     @Bean RestClient productClient(@Value("${products.url}") String url) {
