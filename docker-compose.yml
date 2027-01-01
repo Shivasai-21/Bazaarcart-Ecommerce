@@ -30,7 +30,7 @@ services:
     container_name: bazaarcart_rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: bazaarcart
-      RABBITMQ_DEFAULT_PASS: ${${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -58,7 +58,7 @@ services:
       DB_USER: product_user
       DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?PRODUCT_DB_PASSWORD is required}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/postgres_db
-      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASS:?RABBITMQ_PASS is required}@rabbitmq:5672/
+      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672/
     ports:
       - "8082:8082"
     depends_on:
@@ -105,12 +105,12 @@ services:
       DB_NAME: jdbc:postgresql://postgres:5432/orders_db  
       DB_USER: order_user
       DB_PASSWORD: ${ORDER_DB_PASSWORD:?ORDER_DB_PASSWORD is required}
-      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASS:?RABBITMQ_PASS is required}@rabbitmq:5672/
+      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672/
       inventory_service_url: http://inventory-service:8083
       spring_rabbitmq_host: rabbitmq
       spring_rabbitmq_port: 5672
       spring_rabbitmq_username: bazaarcart  
-      spring_rabbitmq_password: ${RABBITMQ_PASS:?RABBITMQ_PASS is required}
+      spring_rabbitmq_password: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
 
     ports:
       - "8084:8084"
@@ -137,7 +137,7 @@ services:
       DB_NAME: notification_db
       DB_USER: notification_user
       DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
-      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASS:?RABBITMQ_PASS is required}@rabbitmq:5672/
+      RABBITMQ_URL: amqp://bazaarcart:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672/
     ports:
       - "8085:8085"
     depends_on:
