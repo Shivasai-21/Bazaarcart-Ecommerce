@@ -34,7 +34,22 @@ async function initialize() {
     ["P112","Portable Bluetooth Speaker","Electronics","Compact wireless speaker for indoor and outdoor use",179900,"https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=800"],
     ["P113","Non-stick Cookware Set","Home","Multi-piece cookware set for everyday cooking",279900,"https://images.unsplash.com/photo-1584990347449-a8f2d8b7a9d7?w=800"],
     ["P114","Yoga Mat","Fitness","Non-slip exercise mat for yoga and stretching",89900,"https://images.unsplash.com/photo-1592432678016-e910b452f9a2?w=800"],
-    ["P115","Desk Organizer","Stationery","Compact organizer for a tidy workspace",49900,"https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=800"]
+    ["P115","Desk Organizer","Stationery","Compact organizer for a tidy workspace",49900,"https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=800"],
+    ["P116","Vitamin C Face Serum","Beauty","Lightweight daily face serum for a fresh skincare routine",79900,"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800"],
+    ["P117","Daily Sunscreen SPF 50","Beauty","Broad-spectrum daily sunscreen with a lightweight finish",54900,"https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?w=800"],
+    ["P118","Roasted Almonds","Grocery","Crunchy roasted almonds for an easy everyday snack",39900,"https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=800"],
+    ["P119","Organic Green Tea","Grocery","Aromatic green tea bags for a calming cup",29900,"https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800"],
+    ["P120","Adjustable Dumbbell","Fitness","Space-saving strength training dumbbell for home workouts",149900,"https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=800"],
+    ["P121","Insulated Lunch Box","Home","Leak-resistant lunch box for work, school and travel",89900,"https://images.unsplash.com/photo-1547592180-85f173990554?w=800"],
+    ["P122","Minimal Ceramic Planter","Home","Neutral ceramic planter for desks, shelves and windowsills",64900,"https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=800"],
+    ["P123","Kids Building Blocks","Kids","Colorful creative building blocks for imaginative play",99900,"https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=800"],
+    ["P124","Women's Everyday Sneakers","Footwear","Versatile cushioned sneakers for daily movement",189900,"https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800"],
+    ["P125","Leather Card Holder","Accessories","Slim card holder with multiple everyday slots",69900,"https://images.unsplash.com/photo-1627123424574-724758594e93?w=800"],
+    ["P126","Linen Blend Co-ord Set","Fashion","Relaxed two-piece outfit for effortless everyday styling",229900,"https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800"],
+    ["P127","Mechanical Keyboard","Electronics","Compact mechanical keyboard for focused desk setups",279900,"https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800"],
+    ["P128","Table Lamp","Home","Warm ambient table lamp for bedside and workspaces",129900,"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800"],
+    ["P129","Stainless Steel Cookware Kadai","Home","Everyday stainless steel kadai for Indian home cooking",109900,"https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800"],
+    ["P130","Travel Toiletry Pouch","Accessories","Compact organizer pouch for travel essentials",59900,"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800"],
   ];
   for (const p of seed) {
     await pool.query(
